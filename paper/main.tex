@@ -1,0 +1,165 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1.1in,top=1in,bottom=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,microtype,booktabs,xcolor}
+\definecolor{ink}{RGB}{19,58,85}
+\usepackage[colorlinks=true,allcolors=ink,pdfauthor={Bowen Zuo and Xiaojuan Luo},pdftitle={Counting fault-tolerant resolving sets in directed cycle powers}]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
+\newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\DeclareMathOperator{\tr}{tr}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.15em}
+\raggedbottom
+\ifdefined\pdfinfoomitdate\pdfinfoomitdate=1\fi
+\begin{document}
+\begin{center}
+{\Large\bfseries\color{ink}Counting fault-tolerant resolving sets\\[3pt] in directed cycle powers\par}
+\vspace{11pt}
+Bowen Zuo\quad and\quad Xiaojuan Luo\textsuperscript{*}\\[4pt]
+{\small East China University of Science and Technology, Shanghai, China\\
+\texttt{blackwhitez246@gmail.com}\quad
+\textsuperscript{*}\texttt{luoxj@ecust.edu.cn} (corresponding author)\\[4pt]
+27 December 2026}
+\end{center}
+\begin{abstract}
+On a directed cycle of length $n=ts+1$, allow steps of lengths $1$ through $s$, where $t\ge2$. We count the labelled landmark sets that distinguish every pair of vertices after up to $f$ landmark failures. One edge on a short arc between the targets suffices to test the pair, simultaneously for all sources. Multiplying labels by $t$ therefore turns the problem into a lower bound on the number of ones in every cyclic window of length $t+1$. We determine the attainable sizes and give a trace formula for the entire polynomial. At fixed $t$ the coefficient list, minimum size and number of minimizers can be computed in polynomial bit complexity.
+\end{abstract}
+
+\section{The counting problem}
+Let $t\ge2$, $s\ge1$ and $f\ge0$ be integers, with $n=ts+1$. Use vertices $\Z/n\Z$ and arcs $i\to i+b$ for $1\le b\le s$. Write $d(w,v)$ for shortest directed distance from $w$ to $v$. A set $S$ is \emph{admissible} if for every $F\subseteq S$ with $|F|\le f$ and every pair $u\ne v$, some $w\in S\setminus F$ has $d(w,u)\ne d(w,v)$. Failures affect only landmark eligibility. All vertices remain targets and all arcs remain present. Define
+\[
+ P(z)=\sum_{S\ \mathrm{admissible}}z^{|S|},\qquad L=t+1,\qquad k=f+1.
+\]
+Let $A$ be the matrix on binary words $a=(a_0,\ldots,a_{t-1})$. For each $b\in\{0,1\}$ with $\sum_i a_i+b\ge k$, put $z^b$ in row $a$ and column $(a_1,\ldots,a_{t-1},b)$. All other entries are zero.
+\begin{theorem}\label{thm}
+For all these parameters $P(z)=\tr(A^n)$. If $f>t$, the polynomial is zero, there is no minimum and the number of minimizers is zero. Otherwise the positive coefficients have indices precisely $m$ through $n$, where
+\[
+ m=\ceil{\frac{nk}{L}},\qquad N_{\min}=[z^m]\tr(A^n).
+\]
+If $f\le t$ and $L\mid nk$, then $N_{\min}=\binom{g}{kg/L}$ with $g=\gcd(n,L)$.
+\end{theorem}
+\noindent The coefficients count distinct labelled subsets, even when their binary words are periodic. For example, with $n=10$, $s=3$ and one allowed failure, both alternating sets of size five must be counted. The geometry behind this example is developed in Section~2.
+
+\newpage
+\section{One edge for all sources}
+Write $[x]_n$ for the least nonnegative residue and $D(u,v)$ for the set of all sources distinguishing $u$ and $v$. A walk of length $h$ advances by at most $hs$ and by at least $[v-w]_n$ if it goes from $w$ to $v$. Taking steps of size $s$ followed, when necessary, by the positive remainder attains the resulting lower bound. The empty walk covers displacement zero. Hence
+\begin{equation}\label{dist}
+ d(w,v)=\ceil{[v-w]_n/s}.
+\end{equation}
+For $r=[i-w]_n<n-1$, advancing the target by one changes this ceiling exactly when $s\mid r$. At $r=n-1=ts$ the distance drops from $t$ to zero. Consequently
+\begin{equation}\label{edge}
+ D(i,i+1)=\{i-js:0\le j\le t\}.
+\end{equation}
+The first and last entries are the two targets. The entries are distinct since any nonzero difference of the indicated multiples of $s$ has magnitude at most $ts<n$.
+
+\begin{lemma}\label{arc}
+Order the representatives of a target pair as $u<v$. Take $(a,b)=(u,v)$ when $2(v-u)<n$, and $(a,b)=(v,u)$ otherwise. Then
+$D(a,a+1)\subseteq D(u,v)$.
+\end{lemma}
+\begin{proof}
+Put $q=[b-a]_n$, so $1\le q\le n/2$. Suppose a source $w$ sees $a,b$ at equal distance. Since distance zero occurs just once, the two residues $[a-w]_n,[b-w]_n$ lie in the same block
+$\{(h-1)s+1,\ldots,hs\}$ for some $1\le h\le t$.
+If the second were smaller, their absolute difference would be $n-q\ge n/2>s-1$, impossible inside this block. Thus the second is the first plus $q$. All intervening residues, in particular $[a+1-w]_n$, belong to the same block. The contrapositive proves the claim.
+\end{proof}
+
+For example, if $t=s=3$, the tie $\{4,9\}$ selects the arc $9,0,1,2,3,4$. The first edge has sources $9,6,3,0$. Their distances to $9$ are $0,1,2,3$, respectively, and to $4$ they are $2,3,1,2$. The edge is fixed before testing any source.
+
+For a given pair, $|S\cap D(u,v)|\le f$ permits the failure set $F=S\cap D(u,v)$, which removes every witness. Conversely, $k$ witnesses suffice to survive every allowed failure. This argument also applies when $f>|S|$. By Lemma~\ref{arc}, testing all adjacent pairs is necessary and sufficient.
+
+Put original label $\rho(j)=[-sj]_n$ at position $j$. Its inverse is $\phi(i)=[ti]_n$ since $-st\equiv1\pmod n$. Write $x_j=\mathbf1_{\rho(j)\in S}$ periodically. By \eqref{edge} the pair starting at $i$ tests the window starting at $\phi(i)$. Every start occurs once. Thus
+\begin{equation}\label{window}
+ S\text{ is admissible}\quad\Longleftrightarrow\quad
+ W_j:=\sum_{h=0}^{L-1}x_{j+h}\ge k\quad\text{for all }j\in\Z/n\Z.
+\end{equation}
+
+\newpage
+\section{Extremal sizes and labelled counting}
+If $k>L$, condition \eqref{window} is impossible. Assume $1\le k\le L$. Each bit is counted once at each offset, so $L|S|=\sum_j W_j\ge nk$. For any integer $m\le r\le n$, set
+\[
+ x_j=\floor{(j+1)r/n}-\floor{jr/n}\qquad(j\in\Z).
+\]
+The differences are bits, periodic with period $n$, and sum to $r$ over one period. For every start, including those wrapping through zero,
+\[
+ W_j=\floor{(j+L)r/n}-\floor{jr/n}\ge\floor{Lr/n}\ge k.
+\]
+Applying $\rho$ recovers a set of the desired size.
+
+If $L\mid nk$ and $|S|=m$, every window has sum exactly $k$. Subtraction at consecutive starts gives $x_{j+L}=x_j$. Addition of $L$ modulo $n$ has as orbits the residue classes modulo $g=\gcd(n,L)$. In every window each class occurs $L/g$ times. Choose precisely $kg/L$ classes and repeat these $g$ bits. This is an integer choice since $L/g$ and $n/g$ are coprime and $L/g$ divides $k$. Conversely every such choice gives window sum $k$ and size $nk/L$. The choices are distinct even for words of smaller period, giving the binomial formula.
+
+In particular $f=t$ forces every bit to be one, so $P=z^n$. If $s=1$, each window contains the entire vertex set once and $P=\sum_{r=k}^n\binom nr z^r$, with an empty sum interpreted as zero.
+
+\subsection*{The trace}
+At time $j$, take $a_j=(x_j,\ldots,x_{j+t-1})$ and append $x_{j+t}$. The transitions are legal precisely under \eqref{window}, and $a_n=a_0$. Conversely, extend any closed state sequence of length $n$ periodically, with time zero fixed. Setting $x_j=(a_j)_0$ recovers
+\[
+ (a_j)_h=(a_{j+h})_0=x_{j+h}\quad(0\le h<t)
+\]
+by following the shift. The appended bit is $(a_{j+1})_{t-1}=x_{j+t}$. These maps are inverse. The appended bits run once through all positions, so the weight is $z^{|S|}$. Summing the diagonal entries of $A^n$ counts every time-indexed sequence once. Revisiting a state gives no extra choice of time zero. This proves the trace formula also when no legal sequence exists, completing Theorem~\ref{thm}.
+
+For $n=10$, $s=t=3$ and $f=1$, the two alternating words give the two minima. Taking rotation classes would instead give one. The recurrence below gives
+\[
+ P(z)=2z^5+70z^6+90z^7+45z^8+10z^9+z^{10}.
+\]
+
+\newpage
+\section{Computing every coefficient}
+For an initial state $u$ let $B_h^u(v,r)$ count paths of length $h$ ending at $v$ with exactly $r$ appended ones. Set $B_0^u(v,r)=\mathbf1_{v=u,\,r=0}$ and use zero for $r<0$ or $r>h$. Splitting at the last transition gives
+\begin{equation}\label{dp}
+ B_{h+1}^u(v,r)=\sum_{(a,b):\,a\xrightarrow{b}v} B_h^u(a,r-b),
+ \qquad [z^r]P=\sum_u B_n^u(u,r).
+\end{equation}
+The last bit of $v$ determines $b$. Its first $t-1$ bits determine the suffix of $a$, leaving just two possible predecessors to test. This computes $N_{\min}$ by a finite integer recurrence.
+
+\begin{theorem}\label{cost}
+For fixed $t$, the coefficient list from degree zero through $n$, the optional minimum size and the number of minimizers can be produced in $O_t(n^3+\ell)$ bit operations and $O_t(n^2)$ working bits, where $\ell$ is the length of the binary input for $f$.
+\end{theorem}
+\begin{proof}
+Use ordinary nonredundant integer representations for $t,s$. Allow leading zeroes in the binary string for $f$. Read its bits from the most significant end, replacing a prefix exceeding $t$ by a permanent overflow flag. Each update costs $O_t(1)$ and the input need not be stored. In the overflow case return $n+1$ zeros, an absent minimum and zero minimizers.
+
+Otherwise let $D=2^t$. A path from a fixed start is determined by its appended bits, so each entry at level $h$ is at most $2^h$. Every partial diagonal sum is at most $D2^n$. Thus $n+t+1$ bits per slot suffice. Level $h$ contains $D^2(h+1)$ slots for all initial states. By \eqref{dp}, two reads and a write per slot suffice, with zero padding and at most one addition. To form a row, scan the predecessor rows with offset zero or one, then discard the older layer once all new rows are complete. Each predecessor row is used at most twice. This schedule takes $O(D^2 n^2)$ slot operations, each costing $O_t(n)$ bits of work including loop indices. The extra diagonal reductions use $D(n+1)$ additions or fewer. Two layers and a row of answers use $O_t(n^2)$ bits.
+
+Computing $n$ and $m$ uses arithmetic on $O_t(\log(n+1))$-bit integers. Each output count is at most $2^n$, since sets are labelled. Even charging $n+1$ bits for each of $n+1$ coefficients, a tag, a minimum slot and a further count costs $O(n^2)$ bits. All costs fit the stated bounds.
+\end{proof}
+
+The bit bound concerns the row algorithm. An interface accepting arbitrary extra whitespace or redundant digits for $t,s$ must also pay for reading them. We do not include storage of the raw input in the working space.
+
+\paragraph{Computational checks.}
+For three small graphs we computed the original directed distances and tested all subsets, keeping the targets fixed. For each subset the least number of landmark deletions destroying resolution can be found by recursion over its immediate subsets, with zero at a nonresolving set. Aggregating the surviving sets by size agrees with \eqref{dp}. Selected entries are shown below.
+\begin{center}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & $s$ & $f$ & $m$ & $N_{\min}$ & $P(1)$\\
+\midrule
+3&1&1&2&3&4\\
+10&3&1&5&2&218\\
+10&3&4&---&0&0\\
+13&6&0&5&39&2757\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\newpage
+\section{Scope and verification}
+\paragraph{Prior results.}
+For $t=2$, the graph is the carousel tournament. Lozano and Migler \cite[Theorem 4 and Corollaries 5--8]{LM} identify resolving sets with dominating sets of the cycle after doubling labels. In particular, on 13 vertices the sources for $0,1$ are $0,7,1$. Applying their theorem to each $S\setminus F$ already gives the fault criterion for $t=2$. Popovi\v c \cite[Propositions 15--20]{P} gives the distance and diameter in this direction and ordinary metric dimension results including steps up to one and two. Vetr\'ik \cite[Theorems 1--2]{V} studies two generators, with distances reversed relative to ours when the generators are negated. The dense graph in Nguyen \cite{N} has outdegree $n-d$ with $n>2d$, hence outdegree greater than $n/2$, outside our range.
+
+For even $t=2a$, the length-$L$ windows are the closed neighborhoods of the undirected web $W_n^a$ after centering. The minimum in the window problem then follows from Dobson, Leoni and Lopez Pujato \cite[Theorem 4]{D}, since $2a+1=L$ and $k\le L$. We give a direct proof for both parities. Our focus is the all-source reduction for directed distances at general diameter and the resulting enumeration for every fault budget. We make no priority claim for window covering, balanced rounding or transfer matrices.
+
+\paragraph{Formal scope.}
+The companion Lean development starts from walks. It proves the common-edge and window statements (\texttt{P73.geometry}), Theorem~\ref{thm} (\texttt{P73.solution}), the two boundary formulas (\texttt{P73.boundaries}) and correctness of a solver on bit lists (\texttt{P73.run\_correct}). The declaration \texttt{P73.tableColumns\_le} bounds payload charges for that schedule. The bit implementation argument in Theorem~\ref{cost} is given above. No claim is made about interpreter time or machine memory.
+
+\paragraph{Contributions.}
+Bowen Zuo provided the ideas, decisions and methods. AI assisted with tasks including writing code. Xiaojuan Luo oversaw the research direction.
+
+\begingroup\small
+\begin{thebibliography}{5}
+\setlength{\itemsep}{2pt}
+\bibitem{D} M. P. Dobson, V. Leoni and M. I. Lopez Pujato, Efficient algorithms for tuple domination on co-biconvex graphs and web graphs, \href{https://arxiv.org/abs/2008.05345v2}{arXiv:2008.05345v2} (2022).
+\bibitem{LM} A. Lozano and T. Migler, Resolving sets in carousel tournaments and dominating sets in cycles, \href{https://arxiv.org/abs/2612.30319v1}{arXiv:2612.30319v1} (2026).
+\bibitem{N} D. Nguyen, \href{https://github.com/dylann4500/directed-circulants/blob/601b8d6670dc7d93ee77959527bd5bb3b4f69e4b/main.tex}{Exact periods for the metric dimension of dense directed circulants}, manuscript, 14 December 2026.
+\bibitem{P} M. Popovi\v c, \href{https://matrika.fmf.uni-lj.si/letnik-13/stevilka-2/Popovic.pdf}{Metri\v cne dimenzije usmerjenih cirkulantnih grafov}, Matrika 13 (2026), no. 2.
+\bibitem{V} T. Vetr\'ik, \href{https://doi.org/10.7151/dmgt.2110}{On the metric dimension of directed and undirected circulant graphs}, Discuss. Math. Graph Theory 40 (2020), 67--76.
+\end{thebibliography}
+\endgroup
+\end{document}

@@ -1,0 +1,717 @@
+@P73.solution : ∀ {t s : ℕ} (ht : 2 ≤ t),
+  0 < s →
+    ∀ (f : ℕ),
+      let n := t * s + 1;
+      have m := P73.ceilQ (n * (f + 1)) (t + 1);
+      P73.poly n s f = (P73.transfer ht (f + 1) ^ n).trace ∧
+        (∀ (r : ℕ), 0 < (P73.poly n s f).coeff r ↔ r ≤ n ∧ m ≤ r) ∧
+          (t < f → P73.family n s f = ∅ ∧ P73.poly n s f = 0 ∧ P73.minimum? t n f = none ∧ (P73.best n s f).card = 0) ∧
+            (f ≤ t →
+              IsLeast {r | ∃ S, P73.Good s f S ∧ S.card = r} m ∧
+                (P73.best n s f).card = (P73.poly n s f).coeff m ∧
+                  (t + 1 ∣ n * (f + 1) →
+                    (P73.best n s f).card = (n.gcd (t + 1)).choose ((f + 1) * n.gcd (t + 1) / (t + 1))))
+'P73.solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.best : (n : ℕ) → [NeZero n] → ℕ → ℕ → Finset (Finset (ZMod n)) :=
+fun n [NeZero n] s f => {S ∈ P73.family n s f | ∀ T ∈ P73.family n s f, S.card ≤ T.card}
+'P73.best' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.minimum? : ℕ → ℕ → ℕ → Option ℕ :=
+fun t n f => if f ≤ t then some (P73.ceilQ (n * (f + 1)) (t + 1)) else none
+'P73.minimum?' does not depend on any axioms
+def P73.numBest : {t : ℕ} → 2 ≤ t → ℕ → ℕ → ℕ :=
+fun {t} ht n f =>
+  match P73.minimum? t n f with
+  | none => 0
+  | some m => P73.coefficient ht n f m
+'P73.numBest' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.mem_family : ∀ {n : ℕ} [inst : NeZero n] (s f : ℕ) (S : Finset (ZMod n)), S ∈ P73.family n s f ↔ P73.Good s f S
+'P73.mem_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.no_minimum_iff : ∀ {n t s : ℕ} [inst : NeZero n],
+  2 ≤ t → 0 < s → n = t * s + 1 → ∀ (f : ℕ), P73.minimum? t n f = none ↔ P73.family n s f = ∅
+'P73.no_minimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.minimum_iff : ∀ {n t s : ℕ} [NeZero n],
+  2 ≤ t →
+    0 < s → n = t * s + 1 → ∀ (f m : ℕ), P73.minimum? t n f = some m ↔ IsLeast {r | ∃ S, P73.Good s f S ∧ S.card = r} m
+'P73.minimum_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.best_filter : ∀ {n t s f : ℕ} [inst : NeZero n],
+  2 ≤ t →
+    0 < s → n = t * s + 1 → f ≤ t → P73.best n s f = {S ∈ P73.family n s f | S.card = P73.ceilQ (n * (f + 1)) (t + 1)}
+'P73.best_filter' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.numBest_eq : ∀ {n t s : ℕ} [inst : NeZero n] (ht : 2 ≤ t),
+  0 < s → n = t * s + 1 → ∀ (f : ℕ), P73.numBest ht n f = (P73.best n s f).card
+'P73.numBest_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.whole_window : ∀ {n t : ℕ} [inst : NeZero n],
+  n = t + 1 → ∀ (x : P73.Word n) (j : ZMod n), P73.win t x j = P73.weight x
+'P73.whole_window' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.single_step : ∀ {n t : ℕ} [NeZero n],
+  2 ≤ t → n = t * 1 + 1 → ∀ (f : ℕ) (S : Finset (ZMod n)), P73.Good 1 f S ↔ f + 1 ≤ S.card
+'P73.single_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.single_coeff : ∀ {n t : ℕ} [NeZero n] (ht : 2 ≤ t),
+  n = t * 1 + 1 → ∀ (f r : ℕ), P73.coefficient ht n f r = if f + 1 ≤ r then n.choose r else 0
+'P73.single_coeff' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.saturated_family : ∀ {n t s : ℕ} [inst : NeZero n],
+  2 ≤ t → 0 < s → n = t * s + 1 → P73.family n s t = {Finset.univ}
+'P73.saturated_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.saturated_poly : ∀ {n t s : ℕ} [inst : NeZero n], 2 ≤ t → 0 < s → n = t * s + 1 → P73.poly n s t = Polynomial.X ^ n
+'P73.saturated_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.readBits : ℕ → List Bool → ℕ :=
+fun x x_1 => List.brecOn (motive := fun x => ℕ → ℕ) x_1 P73.readBits._f x
+'P73.readBits' does not depend on any axioms
+def P73.clip : ℕ → ℕ → Option ℕ :=
+fun t a => if a ≤ t then some a else none
+'P73.clip' does not depend on any axioms
+def P73.step : ℕ → Option ℕ → Bool → Option ℕ :=
+fun t a b =>
+  match a with
+  | none => none
+  | some x => P73.clip t (2 * x + b.toNat)
+'P73.step' does not depend on any axioms
+def P73.scan : ℕ → Option ℕ → List Bool → Option ℕ × ℕ :=
+fun t x x_1 => List.brecOn (motive := fun x => Option ℕ → Option ℕ × ℕ) x_1 (P73.scan._f t) x
+'P73.scan' does not depend on any axioms
+P73.step_clip : ∀ (t a : ℕ) (b : Bool), P73.step t (P73.clip t a) b = P73.clip t (2 * a + b.toNat)
+'P73.step_clip' depends on axioms: [propext, Quot.sound]
+P73.scan_spec : ∀ (t a : ℕ) (bits : List Bool),
+  P73.scan t (P73.clip t a) bits = (P73.clip t (P73.readBits a bits), bits.length)
+'P73.scan_spec' depends on axioms: [propext, Quot.sound]
+@P73.scan_bounded : ∀ {t : ℕ} {bits : List Bool} {x : ℕ}, (P73.scan t (P73.clip t 0) bits).1 = some x → x ≤ t
+'P73.scan_bounded' depends on axioms: [propext, Quot.sound]
+def P73.answer : {t : ℕ} → 2 ≤ t → ℕ → List Bool → List ℕ × Option ℕ × ℕ :=
+fun {t} ht n bits =>
+  match (P73.scan t (P73.clip t 0) bits).1 with
+  | none => (List.map (fun x => 0) (List.range (n + 1)), none, 0)
+  | some f => (List.map (P73.coefficient ht n f) (List.range (n + 1)), P73.minimum? t n f, P73.numBest ht n f)
+'P73.answer' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.answer_eq : ∀ {t : ℕ} (ht : 2 ≤ t) (n : ℕ) (bits : List Bool),
+  P73.answer ht n bits =
+    (List.map (P73.coefficient ht n (P73.readBits 0 bits)) (List.range (n + 1)), P73.minimum? t n (P73.readBits 0 bits),
+      P73.numBest ht n (P73.readBits 0 bits))
+'P73.answer_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.answer_correct : ∀ {t s n : ℕ} [inst : NeZero n] (ht : 2 ≤ t),
+  0 < s →
+    n = t * s + 1 →
+      ∀ (bits : List Bool),
+        have f := P73.readBits 0 bits;
+        have out := P73.answer ht n bits;
+        out.1 = List.map (P73.poly n s f).coeff (List.range (n + 1)) ∧
+          (out.2.1 = none ↔ P73.family n s f = ∅) ∧
+            (∀ (m : ℕ), out.2.1 = some m ↔ IsLeast {r | ∃ S, P73.Good s f S ∧ S.card = r} m) ∧
+              out.2.2 = (P73.best n s f).card
+'P73.answer_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.r13_adjacent : ∀ (w : ZMod 13), P73.dist 6 w 0 ≠ P73.dist 6 w 1 ↔ w = 0 ∨ w = 7 ∨ w = 1
+'P73.r13_adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.endpoint_control : have S := {1, 3, 6, 8, 11};
+P73.Good 6 0 S ∧ ¬∃ w ∈ S, w ≠ 1 ∧ P73.dist 6 w 0 ≠ P73.dist 6 w 1
+'P73.endpoint_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.half_turn : have S := {0, 2, 4, 6, 8};
+P73.Good 3 1 S ∧
+  P73.anchor 4 9 = 9 ∧
+    (∀ (w : ZMod 10), P73.dist 3 w 9 ≠ P73.dist 3 w 0 ↔ w = 9 ∨ w = 6 ∨ w = 3 ∨ w = 0) ∧
+      ∀ (w : ZMod 10), P73.dist 3 w 9 ≠ P73.dist 3 w 0 → P73.dist 3 w 9 ≠ P73.dist 3 w 4
+'P73.half_turn' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.one_source_control : have S := {2, 4, 6, 8};
+P73.Good 3 0 S ∧ ¬P73.Good 3 1 S ∧ ∀ w ∈ S \ {6}, P73.dist 3 w 9 = P73.dist 3 w 0
+'P73.one_source_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.ExactFailures : {n : ℕ} → ℕ → ℕ → Finset (ZMod n) → Prop :=
+fun {n} s f S => ∀ F ⊆ S, F.card = f → ∀ (u v : ZMod n), u ≠ v → ∃ w ∈ S \ F, P73.dist s w u ≠ P73.dist s w v
+'P73.ExactFailures' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.exact_control : have S := {0};
+P73.ExactFailures 1 2 S ∧ ¬P73.Good 1 2 S
+'P73.exact_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.full_window_control : P73.Good 1 1 {0, 1}
+'P73.full_window_control' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.short_period_count : (P73.best 10 3 1).card = 2
+'P73.short_period_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.width : ℕ → ℕ :=
+fun a => a.log2 + 1
+'P73.width' does not depend on any axioms
+@P73.width_le : ∀ {a d : ℕ}, a ≤ 2 ^ d → P73.width a ≤ d + 1
+'P73.width_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.dp_width : ∀ {t : ℕ} (ht : 2 ≤ t) (k : ℕ) (u : P73.State t) (h : ℕ) (v : P73.State t) (r : ℕ),
+  P73.width (P73.dp ht k u h v r) ≤ h + 1
+'P73.dp_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.diagonal_width : ∀ {t : ℕ} (ht : 2 ≤ t) (n k r : ℕ) (U : Finset (P73.State t)),
+  P73.width (∑ u ∈ U, P73.dp ht k u n u r) ≤ n + t + 1
+'P73.diagonal_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.additions : {t : ℕ} → 2 ≤ t → ℕ → ℕ → ℕ :=
+fun {t} ht n k => ∑ _u, ∑ h ∈ Finset.range n, ∑ v, (P73.inputs ht k v).card * (h + 2)
+'P73.additions' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.additions_le : ∀ {t : ℕ} (ht : 2 ≤ t) (n k : ℕ), P73.additions ht n k ≤ 2 ^ t * (n * (2 ^ t * (2 * (n + 1))))
+'P73.additions_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.outputWidth : {t : ℕ} → 2 ≤ t → ℕ → ℕ → ℕ :=
+fun {t} ht n f =>
+  ∑ r ∈ Finset.range (n + 1), P73.width (P73.coefficient ht n f r) + 1 + P73.width ((P73.minimum? t n f).getD 0) +
+    P73.width (P73.numBest ht n f)
+'P73.outputWidth' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.output_le : ∀ {n t s : ℕ} [NeZero n] (ht : 2 ≤ t),
+  0 < s → n = t * s + 1 → ∀ (f : ℕ), P73.outputWidth ht n f ≤ (n + 1) * (n + 1) + 1 + (n + 1) + (n + 1)
+'P73.output_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.bitColumns : {t : ℕ} → 2 ≤ t → ℕ → List Bool → ℕ :=
+fun {t} ht n bits =>
+  have k := (P73.scan t (P73.clip t 0) bits).1.getD 0 + 1;
+  (P73.scan t (P73.clip t 0) bits).2 * (t + 2) + (P73.additions ht n k + 2 ^ t * (n + 1)) * (n + t + 1) +
+    P73.outputWidth ht n (P73.readBits 0 bits)
+'P73.bitColumns' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.bitColumns_le : ∀ {n t s : ℕ} [NeZero n] (ht : 2 ≤ t),
+  0 < s →
+    n = t * s + 1 →
+      ∀ (bits : List Bool),
+        P73.bitColumns ht n bits ≤
+          bits.length * (t + 2) + (2 ^ t * (n * (2 ^ t * (2 * (n + 1)))) + 2 ^ t * (n + 1)) * (n + t + 1) +
+            ((n + 1) * (n + 1) + 1 + (n + 1) + (n + 1))
+'P73.bitColumns_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def P73.State : ℕ → Type :=
+fun t => Fin t → Bool
+'P73.State' does not depend on any axioms
+@[reducible] def P73.States : ℕ → ℕ → Type :=
+fun n t => ZMod n → P73.State t
+'P73.States' does not depend on any axioms
+def P73.lastBit : {t : ℕ} → 2 ≤ t → P73.State t → Bool :=
+fun {t} ht a => a ⟨t - 1, ⋯⟩
+'P73.lastBit' depends on axioms: [propext, Quot.sound]
+def P73.Shift : {t : ℕ} → P73.State t → P73.State t → Prop :=
+fun {t} a b => ∀ (i : ℕ) (h : i + 1 < t), b ⟨i, ⋯⟩ = a ⟨i + 1, h⟩
+'P73.Shift' depends on axioms: [propext, Quot.sound]
+def P73.Legal : {t : ℕ} → 2 ≤ t → ℕ → P73.State t → P73.State t → Prop :=
+fun {t} ht k a b => P73.Shift a b ∧ k ≤ ∑ i, (a i).toNat + (P73.lastBit ht b).toNat
+'P73.Legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Closed : {n t : ℕ} → 2 ≤ t → ℕ → P73.States n t → Prop :=
+fun {n t} ht k a => ∀ (j : ZMod n), P73.Legal ht k (a j) (a (j + 1))
+'P73.Closed' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.blocks : {n : ℕ} → (t : ℕ) → P73.Word n → P73.States n t :=
+fun {n} t x j i => x (j + ↑↑i)
+'P73.blocks' depends on axioms: [propext, Quot.sound]
+def P73.readHead : {n t : ℕ} → 2 ≤ t → P73.States n t → P73.Word n :=
+fun {n t} ht a j => a j ⟨0, ⋯⟩
+'P73.readHead' depends on axioms: [propext, Quot.sound]
+@P73.head_blocks : ∀ {n t : ℕ} (ht : 2 ≤ t) (x : P73.Word n), P73.readHead ht (P73.blocks t x) = x
+'P73.head_blocks' depends on axioms: [propext, Quot.sound]
+@P73.closed_recovery : ∀ {n t k : ℕ} {ht : 2 ≤ t} {a : P73.States n t},
+  P73.Closed ht k a → P73.blocks t (P73.readHead ht a) = a
+'P73.closed_recovery' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.charged_bit : ∀ {n t : ℕ} (ht : 2 ≤ t) (x : P73.Word n) (j : ZMod n),
+  P73.lastBit ht (P73.blocks t x (j + 1)) = x (j + ↑t)
+'P73.charged_bit' depends on axioms: [propext, Quot.sound]
+@P73.legal_block : ∀ {n t : ℕ} (ht : 2 ≤ t) (k : ℕ) (x : P73.Word n) (j : ZMod n),
+  P73.Legal ht k (P73.blocks t x j) (P73.blocks t x (j + 1)) ↔ k ≤ P73.win t x j
+'P73.legal_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.closed_blocks : ∀ {n t : ℕ} (ht : 2 ≤ t) (k : ℕ) (x : P73.Word n),
+  P73.Closed ht k (P73.blocks t x) ↔ P73.Valid t k x
+'P73.closed_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.transfer : {t : ℕ} → 2 ≤ t → ℕ → Matrix (P73.State t) (P73.State t) (Polynomial ℕ) :=
+fun {t} ht k => Matrix.of fun a b => if P73.Legal ht k a b then Polynomial.X ^ (P73.lastBit ht b).toNat else 0
+'P73.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.family : (n : ℕ) → [NeZero n] → ℕ → ℕ → Finset (Finset (ZMod n)) :=
+fun n [NeZero n] s f => Finset.filter (P73.Good s f) Finset.univ
+'P73.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.poly : (n : ℕ) → [NeZero n] → ℕ → ℕ → Polynomial ℕ :=
+fun n [NeZero n] s f => ∑ S ∈ P73.family n s f, Polynomial.X ^ S.card
+'P73.poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.trajectories : {t : ℕ} → (n : ℕ) → [NeZero n] → 2 ≤ t → ℕ → Finset (P73.States n t) :=
+fun {t} n [NeZero n] ht k => Finset.filter (P73.Closed ht k) Finset.univ
+'P73.trajectories' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.trace_valid : ∀ {t : ℕ} (ht : 2 ≤ t) (k n : ℕ) [inst : NeZero n],
+  (P73.transfer ht k ^ n).trace = ∑ a ∈ P73.trajectories n ht k, ∏ j, P73.transfer ht k (a j) (a (j + 1))
+'P73.trace_valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.product_blocks : ∀ {n t k : ℕ} [inst : NeZero n] (ht : 2 ≤ t) (x : P73.Word n),
+  P73.Valid t k x → ∏ j, P73.transfer ht k (P73.blocks t x j) (P73.blocks t x (j + 1)) = Polynomial.X ^ P73.weight x
+'P73.product_blocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.poly_eq_trace : ∀ {n t s : ℕ} [inst : NeZero n] (ht : 2 ≤ t),
+  0 < s → n = t * s + 1 → ∀ (f : ℕ), P73.poly n s f = (P73.transfer ht (f + 1) ^ n).trace
+'P73.poly_eq_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.coeff_count : ∀ {n : ℕ} [inst : NeZero n] (s f r : ℕ),
+  (P73.poly n s f).coeff r = {S ∈ P73.family n s f | S.card = r}.card
+'P73.coeff_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.inputs : {t : ℕ} → 2 ≤ t → ℕ → P73.State t → Finset (P73.State t) :=
+fun {t} ht k v => {a | P73.Legal ht k a v}
+'P73.inputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.outputs : {t : ℕ} → 2 ≤ t → ℕ → P73.State t → Finset (P73.State t) :=
+fun {t} ht k u => Finset.filter (P73.Legal ht k u) Finset.univ
+'P73.outputs' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.input_count : ∀ {t : ℕ} (ht : 2 ≤ t) (k : ℕ) (v : P73.State t), (P73.inputs ht k v).card ≤ 2
+'P73.input_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.output_count : ∀ {t : ℕ} (ht : 2 ≤ t) (k : ℕ) (u : P73.State t), (P73.outputs ht k u).card ≤ 2
+'P73.output_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.state_count : ∀ (t : ℕ), Fintype.card (P73.State t) = 2 ^ t
+'P73.state_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.dp : {t : ℕ} → 2 ≤ t → ℕ → P73.State t → ℕ → P73.State t → ℕ → ℕ :=
+fun {t} ht k u x x_1 x_2 => Nat.brecOn (motive := fun x => P73.State t → ℕ → ℕ) x (P73.dp._f ht k u) x_1 x_2
+'P73.dp' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.dp_eq : ∀ {t : ℕ} (ht : 2 ≤ t) (k : ℕ) (u : P73.State t) (h : ℕ) (v : P73.State t) (r : ℕ),
+  P73.dp ht k u h v r = ((P73.transfer ht k ^ h) u v).coeff r
+'P73.dp_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.dp_support : ∀ {t : ℕ} (ht : 2 ≤ t) (k : ℕ) (u : P73.State t) (h : ℕ) (v : P73.State t) (r : ℕ),
+  h < r → P73.dp ht k u h v r = 0
+'P73.dp_support' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.dp_bound : ∀ {t : ℕ} (ht : 2 ≤ t) (k : ℕ) (u : P73.State t) (h : ℕ) (v : P73.State t) (r : ℕ),
+  P73.dp ht k u h v r ≤ 2 ^ h
+'P73.dp_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.coefficient : {t : ℕ} → 2 ≤ t → ℕ → ℕ → ℕ → ℕ :=
+fun {t} ht n f r => if f ≤ t then ∑ u, P73.dp ht (f + 1) u n u r else 0
+'P73.coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.family_empty : ∀ {n t s f : ℕ} [inst : NeZero n], 2 ≤ t → 0 < s → n = t * s + 1 → t < f → P73.family n s f = ∅
+'P73.family_empty' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.zero_poly : ∀ {n t s f : ℕ} [inst : NeZero n], 2 ≤ t → 0 < s → n = t * s + 1 → t < f → P73.poly n s f = 0
+'P73.zero_poly' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.coefficient_eq : ∀ {n t s : ℕ} [inst : NeZero n] (ht : 2 ≤ t),
+  0 < s → n = t * s + 1 → ∀ (f r : ℕ), P73.coefficient ht n f r = (P73.poly n s f).coeff r
+'P73.coefficient_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.coefficient_count : ∀ {n t s : ℕ} [inst : NeZero n] (ht : 2 ≤ t),
+  0 < s → n = t * s + 1 → ∀ (f r : ℕ), P73.coefficient ht n f r = {S ∈ P73.family n s f | S.card = r}.card
+'P73.coefficient_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.coefficient_bound : ∀ {n t s : ℕ} [NeZero n] (ht : 2 ≤ t),
+  0 < s → n = t * s + 1 → ∀ (f r : ℕ), P73.coefficient ht n f r ≤ 2 ^ n
+'P73.coefficient_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.coefficient_positive : ∀ {n t s : ℕ} [NeZero n] (ht : 2 ≤ t),
+  0 < s → n = t * s + 1 → ∀ (f r : ℕ), 0 < P73.coefficient ht n f r ↔ r ≤ n ∧ P73.ceilQ (n * (f + 1)) (t + 1) ≤ r
+'P73.coefficient_positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.exact_ceil : ∀ {a b : ℕ}, 0 < b → b ∣ a → P73.ceilQ a b * b = a
+'P73.exact_ceil' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.best_flat : ∀ {n t s f : ℕ} [inst : NeZero n],
+  2 ≤ t →
+    0 < s →
+      ∀ (hn : n = t * s + 1),
+        f ≤ t →
+          t + 1 ∣ n * (f + 1) →
+            ∀ (S : Finset (ZMod n)), S ∈ P73.best n s f ↔ P73.Flat t (f + 1) ((P73.relabel (P73.perm hn)) S)
+'P73.best_flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.best_binomial : ∀ {n t s f : ℕ} [inst : NeZero n],
+  2 ≤ t →
+    0 < s →
+      n = t * s + 1 →
+        f ≤ t → t + 1 ∣ n * (f + 1) → (P73.best n s f).card = (n.gcd (t + 1)).choose ((f + 1) * n.gcd (t + 1) / (t + 1))
+'P73.best_binomial' depends on axioms: [propext, Classical.choice, Quot.sound]
+inductive P73.Walk : {n : ℕ} → ℕ → ZMod n → ZMod n → ℕ → Prop
+number of parameters: 3
+constructors:
+P73.Walk.nil : ∀ {n s : ℕ} {w : ZMod n}, P73.Walk s w w 0
+P73.Walk.step : ∀ {n s : ℕ} {w a : ZMod n} {h : ℕ},
+  P73.Walk s w a h → ∀ {b : ℕ}, 0 < b → b ≤ s → P73.Walk s w (a + ↑b) (h + 1)
+'P73.Walk' depends on axioms: [propext, Quot.sound]
+def P73.dist : {n : ℕ} → ℕ → ZMod n → ZMod n → ℕ :=
+fun {n} s w v => sInf {h | P73.Walk s w v h}
+'P73.dist' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.Walk.bound : ∀ {n s : ℕ} {w v : ZMod n} {h : ℕ}, P73.Walk s w v h → (v - w).val ≤ h * s
+'P73.Walk.bound' depends on axioms: [propext, Quot.sound]
+@P73.walk_budget : ∀ {n : ℕ} (s : ℕ) (w : ZMod n) (h r : ℕ), r ≤ h * s → ∃ d ≤ h, P73.Walk s w (w + ↑r) d
+'P73.walk_budget' depends on axioms: [propext, Quot.sound]
+@P73.walk_reaches : ∀ {n s : ℕ} [NeZero n], 0 < s → ∀ (w v : ZMod n), {h | P73.Walk s w v h}.Nonempty
+'P73.walk_reaches' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.dist_walk : ∀ {n s : ℕ} [NeZero n], 0 < s → ∀ (w v : ZMod n), P73.Walk s w v (P73.dist s w v)
+'P73.dist_walk' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.dist_le_iff : ∀ {n s : ℕ} [NeZero n], 0 < s → ∀ (w v : ZMod n) (h : ℕ), P73.dist s w v ≤ h ↔ (v - w).val ≤ h * s
+'P73.dist_le_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.ceilQ : ℕ → ℕ → ℕ :=
+fun a b => (a + (b - 1)) / b
+'P73.ceilQ' does not depend on any axioms
+@P73.ceilQ_le : ∀ {b : ℕ}, 0 < b → ∀ (a d : ℕ), P73.ceilQ a b ≤ d ↔ a ≤ d * b
+'P73.ceilQ_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.dist_eq : ∀ {n s : ℕ} [NeZero n], 0 < s → ∀ (w v : ZMod n), P73.dist s w v = P73.ceilQ (v - w).val s
+'P73.dist_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.order_gt : ∀ {n t s : ℕ}, 2 ≤ t → 0 < s → n = t * s + 1 → 1 < n
+'P73.order_gt' depends on axioms: [propext, Quot.sound]
+@P73.val_one : ∀ {n : ℕ}, 1 < n → ZMod.val 1 = 1
+'P73.val_one' depends on axioms: [propext, Quot.sound]
+@P73.adj_ne : ∀ {n : ℕ} (a : ZMod n), 1 < n → a ≠ a + 1
+'P73.adj_ne' depends on axioms: [propext, Quot.sound]
+@P73.adjacent_iff : ∀ {n t s : ℕ} [NeZero n],
+  2 ≤ t → 0 < s → n = t * s + 1 → ∀ (a w : ZMod n), P73.dist s w a ≠ P73.dist s w (a + 1) ↔ ∃ i ≤ t, (a - w).val = i * s
+'P73.adjacent_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.short_arc : ∀ {n t s : ℕ} [NeZero n],
+  2 ≤ t →
+    0 < s →
+      n = t * s + 1 →
+        ∀ (a b : ZMod n),
+          a ≠ b →
+            2 * (b - a).val ≤ n →
+              ∀ (w : ZMod n), P73.dist s w a ≠ P73.dist s w (a + 1) → P73.dist s w a ≠ P73.dist s w b
+'P73.short_arc' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.anchor : {n : ℕ} → ZMod n → ZMod n → ZMod n :=
+fun {n} u v => if 2 * (v - u).val < n ∨ 2 * (v - u).val = n ∧ v.val < u.val then u else v
+'P73.anchor' depends on axioms: [propext, Quot.sound]
+@P73.uniform_edge : ∀ {n t s : ℕ} [NeZero n],
+  2 ≤ t →
+    0 < s →
+      n = t * s + 1 →
+        ∀ (u v : ZMod n),
+          u ≠ v →
+            ∀ (w : ZMod n),
+              P73.dist s w (P73.anchor u v) ≠ P73.dist s w (P73.anchor u v + 1) → P73.dist s w u ≠ P73.dist s w v
+'P73.uniform_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.win_le : ∀ {n : ℕ} (t : ℕ) (x : P73.Word n) (j : ZMod n), P73.win t x j ≤ t + 1
+'P73.win_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.balanced : (n : ℕ) → ℕ → P73.Word n :=
+fun n r j => decide (n ≤ (j * ↑r).val + r)
+'P73.balanced' depends on axioms: [propext, Quot.sound]
+@P73.total_windows : ∀ {n : ℕ} [inst : NeZero n] (x : P73.Word n) (t : ℕ), ∑ j, P73.win t x j = P73.weight x * (t + 1)
+'P73.total_windows' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.lower_bound : ∀ {n t k : ℕ} [inst : NeZero n] {x : P73.Word n}, P73.Valid t k x → n * k ≤ P73.weight x * (t + 1)
+'P73.lower_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.carry : ∀ {n r : ℕ} [NeZero n], r ≤ n → ∀ (i : ℕ), i * r / n + (P73.balanced n r ↑i).toNat = (i + 1) * r / n
+'P73.carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.telescope : ∀ {n r : ℕ} [NeZero n],
+  r ≤ n → ∀ (j l : ℕ), j * r / n + ∑ i ∈ Finset.range l, (P73.balanced n r (↑j + ↑i)).toNat = (j + l) * r / n
+'P73.telescope' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.enum : (n : ℕ) → [NeZero n] → Fin n ≃ ZMod n :=
+fun n [NeZero n] => { toFun := fun i => ↑↑i, invFun := fun j => ⟨j.val, ⋯⟩, left_inv := ⋯, right_inv := ⋯ }
+'P73.enum' depends on axioms: [propext, Quot.sound]
+@P73.weight_range : ∀ {n : ℕ} [inst : NeZero n] (x : P73.Word n), P73.weight x = ∑ i ∈ Finset.range n, (x ↑i).toNat
+'P73.weight_range' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.weight_balanced : ∀ {n r : ℕ} [inst : NeZero n], r ≤ n → P73.weight (P73.balanced n r) = r
+'P73.weight_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.valid_balanced : ∀ {n t k r : ℕ} [NeZero n], r ≤ n → n * k ≤ r * (t + 1) → P73.Valid t k (P73.balanced n r)
+'P73.valid_balanced' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.size_iff : ∀ {n t s : ℕ} [NeZero n],
+  2 ≤ t →
+    0 < s →
+      n = t * s + 1 → ∀ (f r : ℕ), (∃ S, P73.Good s f S ∧ S.card = r) ↔ r ≤ n ∧ P73.ceilQ (n * (f + 1)) (t + 1) ≤ r
+'P73.size_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.empty_of_excess : ∀ {n t s f : ℕ} [NeZero n],
+  2 ≤ t → 0 < s → n = t * s + 1 → t < f → ∀ (S : Finset (ZMod n)), ¬P73.Good s f S
+'P73.empty_of_excess' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.least_size : ∀ {n t s f : ℕ} [NeZero n],
+  2 ≤ t →
+    0 < s → n = t * s + 1 → f ≤ t → IsLeast {r | ∃ S, P73.Good s f S ∧ S.card = r} (P73.ceilQ (n * (f + 1)) (t + 1))
+'P73.least_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.periodic_gcd : ∀ {a b : ℕ} {x : ℕ → Bool},
+  Function.Periodic x a → Function.Periodic x b → Function.Periodic x (a.gcd b)
+'P73.periodic_gcd' depends on axioms: [propext, Quot.sound]
+@P73.slide : ∀ {n : ℕ} (x : P73.Word n) (j : ZMod n) (t : ℕ),
+  P73.win t x j + (x (j + ↑(t + 1))).toNat = P73.win t x (j + 1) + (x j).toNat
+'P73.slide' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Flat : {n : ℕ} → ℕ → ℕ → P73.Word n → Prop :=
+fun {n} t k x => ∀ (j : ZMod n), P73.win t x j = k
+'P73.Flat' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.flat_period : ∀ {n t k : ℕ} {x : P73.Word n}, P73.Flat t k x → Function.Periodic (fun i => x ↑i) (n.gcd (t + 1))
+'P73.flat_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.shrink : {n : ℕ} → (g : ℕ) → P73.Word n → P73.Word g :=
+fun {n} g x i => x ↑i.val
+'P73.shrink' depends on axioms: [propext, Quot.sound]
+def P73.expand : {g : ℕ} → (n : ℕ) → P73.Word g → P73.Word n :=
+fun {g} n y i => y ↑i.val
+'P73.expand' depends on axioms: [propext, Quot.sound]
+@P73.shrink_expand : ∀ {n g : ℕ} [NeZero g], g ≤ n → ∀ (y : P73.Word g), P73.shrink g (P73.expand n y) = y
+'P73.shrink_expand' depends on axioms: [propext, Quot.sound]
+@P73.expand_shrink : ∀ {n t k : ℕ} [NeZero n] {x : P73.Word n},
+  P73.Flat t k x → P73.expand n (P73.shrink (n.gcd (t + 1)) x) = x
+'P73.expand_shrink' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.expand_nat : ∀ {n g : ℕ}, g ∣ n → ∀ (y : P73.Word g) (i : ℕ), P73.expand n y ↑i = y ↑i
+'P73.expand_nat' depends on axioms: [propext, Quot.sound]
+@P73.sum_repeated : ∀ {g : ℕ} [inst : NeZero g] (y : P73.Word g) (a q : ℕ),
+  ∑ i ∈ Finset.range (q * g), (y (↑a + ↑i)).toNat = q * P73.weight y
+'P73.sum_repeated' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.win_expand : ∀ {n t g : ℕ} [NeZero n] [inst : NeZero g],
+  g ∣ n → g ∣ t + 1 → ∀ (y : P73.Word g) (j : ZMod n), P73.win t (P73.expand n y) j = (t + 1) / g * P73.weight y
+'P73.win_expand' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.readCap : ℕ → Option ℕ → List Bool → Option ℕ :=
+fun t x x_1 => List.brecOn (motive := fun x => Option ℕ → Option ℕ) x_1 (P73.readCap._f t) x
+'P73.readCap' does not depend on any axioms
+P73.readCap_eq : ∀ (t : ℕ) (a : Option ℕ) (bits : List Bool), P73.readCap t a bits = (P73.scan t a bits).1
+'P73.readCap_eq' does not depend on any axioms
+def P73.run : {t : ℕ} → 2 ≤ t → ℕ → List Bool → List ℕ × Option ℕ × ℕ :=
+fun {t} ht s bits =>
+  have n := t * s + 1;
+  match P73.readCap t (P73.clip t 0) bits with
+  | none => (List.map (fun x => 0) (List.range (n + 1)), none, 0)
+  | some f =>
+    have coeffs := P73.allCoeffs ht n f;
+    have m := P73.ceilQ (n * (f + 1)) (t + 1);
+    (coeffs, some m, coeffs[m]?.getD 0)
+'P73.run' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.run_eq : ∀ {t : ℕ} (ht : 2 ≤ t) (s : ℕ) (bits : List Bool), P73.run ht s bits = P73.answer ht (t * s + 1) bits
+'P73.run_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.run_correct : ∀ {t s : ℕ} (ht : 2 ≤ t),
+  0 < s →
+    ∀ (bits : List Bool),
+      let n := t * s + 1;
+      have f := P73.readBits 0 bits;
+      have out := P73.run ht s bits;
+      out.1 = List.map (P73.poly n s f).coeff (List.range (n + 1)) ∧
+        (out.2.1 = none ↔ P73.family n s f = ∅) ∧
+          (∀ (m : ℕ), out.2.1 = some m ↔ IsLeast {r | ∃ S, P73.Good s f S ∧ S.card = r} m) ∧
+            out.2.2 = (P73.best n s f).card
+'P73.run_correct' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.slots : {t h : ℕ} → P73.Layer t h → ℕ :=
+fun {t h} A => P73.total t fun u => P73.leafCount (P73.fetch A u) * (h + 1)
+'P73.slots' depends on axioms: [propext]
+@P73.slots_eq : ∀ {t h : ℕ} (A : P73.Layer t h), P73.slots A = 2 ^ t * (2 ^ t * (h + 1))
+'P73.slots_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.writes : {t : ℕ} → 2 ≤ t → ℕ → ℕ → ℕ :=
+fun {t} ht n k => ∑ h ∈ Finset.range (n + 1), P73.slots (P73.layers ht k h)
+'P73.writes' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.writes_le : ∀ {t : ℕ} (ht : 2 ≤ t) (n k : ℕ), P73.writes ht n k ≤ (n + 1) * (2 ^ t * (2 ^ t * (n + 1)))
+'P73.writes_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.liveColumns : ℕ → ℕ → ℕ :=
+fun t n => (2 * (2 ^ t * (2 ^ t * (n + 1))) + (n + 1)) * (n + t + 1)
+'P73.liveColumns' depends on axioms: [propext]
+@P73.pair_fits : ∀ {t n h : ℕ} (a : P73.Layer t h) (b : P73.Layer t (h + 1)),
+  h < n → (P73.slots a + P73.slots b + (n + 1)) * (n + t + 1) ≤ P73.liveColumns t n
+'P73.pair_fits' depends on axioms: [propext, Classical.choice, Quot.sound]
+P73.liveColumns_le : ∀ (t n : ℕ), P73.liveColumns t n ≤ (2 * (2 ^ t * 2 ^ t) + 1) * (t + 1) * (n + 1) ^ 2
+'P73.liveColumns_le' depends on axioms: [propext, Quot.sound]
+def P73.written : {t : ℕ} → 2 ≤ t → ℕ → List Bool → ℕ :=
+fun {t} ht n bits =>
+  match P73.readCap t (P73.clip t 0) bits with
+  | none => 0
+  | some f => P73.writes ht n (f + 1)
+'P73.written' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.written_over : ∀ {t : ℕ} (ht : 2 ≤ t) (n : ℕ) (bits : List Bool),
+  t < P73.readBits 0 bits → P73.written ht n bits = 0
+'P73.written_over' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.written_le : ∀ {t : ℕ} (ht : 2 ≤ t) (n : ℕ) (bits : List Bool),
+  P73.written ht n bits ≤ (n + 1) * (2 ^ t * (2 ^ t * (n + 1)))
+'P73.written_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.returnedWidth : List ℕ × Option ℕ × ℕ → ℕ :=
+fun out => (List.map P73.width out.1).sum + 1 + P73.width (out.2.1.getD 0) + P73.width out.2.2
+'P73.returnedWidth' depends on axioms: [propext]
+@P73.returned_eq : ∀ {t : ℕ} (ht : 2 ≤ t) (s : ℕ) (bits : List Bool),
+  P73.returnedWidth (P73.run ht s bits) = P73.outputWidth ht (t * s + 1) (P73.readBits 0 bits)
+'P73.returned_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.tableColumns : {t : ℕ} → 2 ≤ t → ℕ → List Bool → ℕ :=
+fun {t} ht s bits =>
+  have n := t * s + 1;
+  (P73.scan t (P73.clip t 0) bits).2 * (t + 2) + (3 * P73.written ht n bits + 2 ^ t * (n + 1)) * (n + t + 1) +
+    P73.returnedWidth (P73.run ht s bits)
+'P73.tableColumns' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.tableColumns_le : ∀ {t s : ℕ} (ht : 2 ≤ t),
+  0 < s →
+    ∀ (bits : List Bool),
+      have n := t * s + 1;
+      P73.tableColumns ht s bits ≤
+        bits.length * (t + 2) + (3 * ((n + 1) * (2 ^ t * (2 ^ t * (n + 1)))) + 2 ^ t * (n + 1)) * (n + t + 1) +
+          ((n + 1) * (n + 1) + 1 + (n + 1) + (n + 1))
+'P73.tableColumns_le' depends on axioms: [propext, Classical.choice, Quot.sound]
+inductive P73.Store : Type → ℕ → Type
+number of parameters: 1
+constructors:
+P73.Store.leaf : {α : Type} → α → P73.Store α 0
+P73.Store.node : {α : Type} → {t : ℕ} → P73.Store α t → P73.Store α t → P73.Store α (t + 1)
+'P73.Store' does not depend on any axioms
+def P73.prepend : {t : ℕ} → Bool → P73.State t → P73.State (t + 1) :=
+fun {t} b v => Fin.cons b v
+'P73.prepend' depends on axioms: [propext]
+def P73.tab : {α : Type} → (t : ℕ) → (P73.State t → α) → P73.Store α t :=
+fun {α} x x_1 => Nat.brecOn (motive := fun x => (P73.State x → α) → P73.Store α x) x P73.tab._f x_1
+'P73.tab' depends on axioms: [propext]
+def P73.fetch : {α : Type} → {t : ℕ} → P73.Store α t → P73.State t → α :=
+fun {α} x x_1 x_2 => P73.Store.brecOn (motive := fun x x_3 => P73.State x → α) x_1 P73.fetch._f x_2
+'P73.fetch' depends on axioms: [propext]
+@P73.fetch_tab : ∀ {α : Type} (t : ℕ) (f : P73.State t → α) (a : P73.State t), P73.fetch (P73.tab t f) a = f a
+'P73.fetch_tab' depends on axioms: [propext, Quot.sound]
+def P73.leafCount : {α : Type} → {t : ℕ} → P73.Store α t → ℕ :=
+fun {α} x x_1 => P73.Store.brecOn x_1 P73.leafCount._f
+'P73.leafCount' depends on axioms: [propext]
+@P73.leaves : ∀ {t : ℕ} {α : Type} (a : P73.Store α t), P73.leafCount a = 2 ^ t
+'P73.leaves' depends on axioms: [propext]
+def P73.total : (t : ℕ) → (P73.State t → ℕ) → ℕ :=
+fun x x_1 => Nat.brecOn (motive := fun x => (P73.State x → ℕ) → ℕ) x P73.total._f x_1
+'P73.total' depends on axioms: [propext]
+P73.total_eq : ∀ (t : ℕ) (f : P73.State t → ℕ), P73.total t f = ∑ v, f v
+'P73.total_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.mass : (t : ℕ) → P73.State t → ℕ :=
+fun x x_1 => Nat.brecOn (motive := fun x => P73.State x → ℕ) x P73.mass._f x_1
+'P73.mass' depends on axioms: [propext]
+P73.mass_eq : ∀ (t : ℕ) (a : P73.State t), P73.mass t a = ∑ i, (a i).toNat
+'P73.mass_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.before : {t : ℕ} → P73.State t → Bool → P73.State t :=
+fun {t} v b i => if ↑i = 0 then b else v ⟨↑i - 1, ⋯⟩
+'P73.before' depends on axioms: [propext, Quot.sound]
+@P73.before_shift : ∀ {t : ℕ} (v : P73.State t) (b : Bool), P73.Shift (P73.before v b) v
+'P73.before_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.before_unique : ∀ {t : ℕ} (ht : 2 ≤ t) (a v : P73.State t), P73.Shift a v → P73.before v (a ⟨0, ⋯⟩) = a
+'P73.before_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.fromTwo : {t : ℕ} → 2 ≤ t → ℕ → P73.State t → (P73.State t → ℕ) → ℕ :=
+fun {t} ht k v g =>
+  have take := fun b => if k ≤ P73.mass t (P73.before v b) + (v ⟨t - 1, ⋯⟩).toNat then g (P73.before v b) else 0;
+  take true + take false
+'P73.fromTwo' depends on axioms: [propext, Quot.sound]
+@P73.fromTwo_eq : ∀ {t : ℕ} (ht : 2 ≤ t) (k : ℕ) (v : P73.State t) (g : P73.State t → ℕ),
+  P73.fromTwo ht k v g = ∑ a ∈ P73.inputs ht k v, g a
+'P73.fromTwo_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def P73.Layer : ℕ → ℕ → Type :=
+fun t h => P73.Store (P73.Store (Vector ℕ (h + 1)) t) t
+'P73.Layer' does not depend on any axioms
+def P73.cell : {t h : ℕ} → P73.Layer t h → P73.State t → P73.State t → ℕ → ℕ :=
+fun {t h} A u v r => if hr : r < h + 1 then (P73.fetch (P73.fetch A u) v)[r] else 0
+'P73.cell' depends on axioms: [propext]
+def P73.makeLayer : (t h : ℕ) → (P73.State t → P73.State t → ℕ → ℕ) → P73.Layer t h :=
+fun t h f => P73.tab t fun u => P73.tab t fun v => Vector.ofFn fun r => f u v ↑r
+'P73.makeLayer' depends on axioms: [propext]
+P73.cell_makeLayer : ∀ (t h : ℕ) (f : P73.State t → P73.State t → ℕ → ℕ) (u v : P73.State t),
+  ∀ r ≤ h, P73.cell (P73.makeLayer t h f) u v r = f u v r
+'P73.cell_makeLayer' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.baseLayer : (t : ℕ) → P73.Layer t 0 :=
+fun t => P73.makeLayer t 0 fun u v r => if u = v ∧ r = 0 then 1 else 0
+'P73.baseLayer' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.advance : {t h : ℕ} → 2 ≤ t → ℕ → P73.Layer t h → P73.Layer t (h + 1) :=
+fun {t h} ht k A =>
+  P73.makeLayer t (h + 1) fun u v r =>
+    have b := (v ⟨t - 1, ⋯⟩).toNat;
+    P73.fromTwo ht k v fun a => if b ≤ r then P73.cell A u a (r - b) else 0
+'P73.advance' depends on axioms: [propext, Quot.sound]
+def P73.layers : {t : ℕ} → 2 ≤ t → ℕ → (h : ℕ) → P73.Layer t h :=
+fun {t} ht k x => Nat.brecOn x (P73.layers._f ht k)
+'P73.layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.cell_layers : ∀ {t : ℕ} (ht : 2 ≤ t) (k h : ℕ) (u v : P73.State t) (r : ℕ),
+  P73.cell (P73.layers ht k h) u v r = P73.dp ht k u h v r
+'P73.cell_layers' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.stored_width : ∀ {t : ℕ} (ht : 2 ≤ t) (k h : ℕ) (u v : P73.State t) (r : ℕ),
+  P73.width (P73.cell (P73.layers ht k h) u v r) ≤ h + 1
+'P73.stored_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.diag : {t n : ℕ} → P73.Layer t n → ℕ → ℕ :=
+fun {t n} A r => P73.total t fun u => P73.cell A u u r
+'P73.diag' depends on axioms: [propext]
+@P73.diag_eq : ∀ {t : ℕ} (ht : 2 ≤ t) (n f r : ℕ),
+  f ≤ t → P73.diag (P73.layers ht (f + 1) n) r = P73.coefficient ht n f r
+'P73.diag_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.allCoeffs : {t : ℕ} → 2 ≤ t → ℕ → ℕ → List ℕ :=
+fun {t} ht n f =>
+  have A := P73.layers ht (f + 1) n;
+  List.map (P73.diag A) (List.range (n + 1))
+'P73.allCoeffs' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.allCoeffs_eq : ∀ {t : ℕ} (ht : 2 ≤ t) (n f : ℕ),
+  f ≤ t → P73.allCoeffs ht n f = List.map (P73.coefficient ht n f) (List.range (n + 1))
+'P73.allCoeffs_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.trace_anchored : ∀ {Q : Type u_1} {R : Type u_2} [inst : Fintype Q] [inst_1 : DecidableEq Q]
+  [inst_2 : CommSemiring R] (A : Matrix Q Q R) (n : ℕ) [inst_3 : NeZero n],
+  (A ^ n).trace = ∑ x, ∏ j, A (x j) (x (j + 1))
+'P73.trace_anchored' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Good : {n : ℕ} → ℕ → ℕ → Finset (ZMod n) → Prop :=
+fun {n} s f S => ∀ F ⊆ S, F.card ≤ f → ∀ (u v : ZMod n), u ≠ v → ∃ w ∈ S \ F, P73.dist s w u ≠ P73.dist s w v
+'P73.Good' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.selected : {n : ℕ} → ℕ → Finset (ZMod n) → ZMod n → Finset (ZMod n) :=
+fun {n} s S a => {w ∈ S | P73.dist s w a ≠ P73.dist s w (a + 1)}
+'P73.selected' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.good_iff_adjacent : ∀ {n t s f : ℕ} [NeZero n],
+  2 ≤ t →
+    0 < s → n = t * s + 1 → ∀ (S : Finset (ZMod n)), P73.Good s f S ↔ ∀ (a : ZMod n), f + 1 ≤ (P73.selected s S a).card
+'P73.good_iff_adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.perm : {n t s : ℕ} → n = t * s + 1 → Equiv.Perm (ZMod n) :=
+fun {n t s} hn => { toFun := fun j => -↑s * j, invFun := fun a => ↑t * a, left_inv := ⋯, right_inv := ⋯ }
+'P73.perm' depends on axioms: [propext, Quot.sound]
+@[reducible] def P73.Word : ℕ → Type :=
+fun n => ZMod n → Bool
+'P73.Word' does not depend on any axioms
+def P73.relabel : {n : ℕ} → [NeZero n] → Equiv.Perm (ZMod n) → Finset (ZMod n) ≃ P73.Word n :=
+fun {n} [NeZero n] e =>
+  { toFun := fun S j => decide (e j ∈ S), invFun := fun x => {a | x ((Equiv.symm e) a) = true}, left_inv := ⋯,
+    right_inv := ⋯ }
+'P73.relabel' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.weight : {n : ℕ} → [NeZero n] → P73.Word n → ℕ :=
+fun {n} [NeZero n] x => ∑ j, (x j).toNat
+'P73.weight' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.win : {n : ℕ} → ℕ → P73.Word n → ZMod n → ℕ :=
+fun {n} t x j => ∑ h ∈ Finset.range (t + 1), (x (j + ↑h)).toNat
+'P73.win' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Valid : {n : ℕ} → ℕ → ℕ → P73.Word n → Prop :=
+fun {n} t k x => ∀ (j : ZMod n), k ≤ P73.win t x j
+'P73.Valid' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.bit_relabel : ∀ {n : ℕ} [inst : NeZero n] (e : Equiv.Perm (ZMod n)) (S : Finset (ZMod n)) (j : ZMod n),
+  ((P73.relabel e) S j).toNat = if e j ∈ S then 1 else 0
+'P73.bit_relabel' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.weight_relabel : ∀ {n : ℕ} [inst : NeZero n] (e : Equiv.Perm (ZMod n)) (S : Finset (ZMod n)),
+  P73.weight ((P73.relabel e) S) = S.card
+'P73.weight_relabel' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.win_card : ∀ {n t s : ℕ} [inst : NeZero n],
+  2 ≤ t →
+    0 < s →
+      ∀ (hn : n = t * s + 1) (S : Finset (ZMod n)) (j : ZMod n),
+        P73.win t ((P73.relabel (P73.perm hn)) S) j = (P73.selected s S ((P73.perm hn) j)).card
+'P73.win_card' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.good_iff_windows : ∀ {n t s f : ℕ} [inst : NeZero n],
+  2 ≤ t →
+    0 < s →
+      ∀ (hn : n = t * s + 1) (S : Finset (ZMod n)), P73.Good s f S ↔ P73.Valid t (f + 1) ((P73.relabel (P73.perm hn)) S)
+'P73.good_iff_windows' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Geometry : Prop :=
+∀ {t s : ℕ},
+  2 ≤ t →
+    0 < s →
+      let n := t * s + 1;
+      (∀ (a w : ZMod n), P73.dist s w a ≠ P73.dist s w (a + 1) ↔ ∃ i ≤ t, (a - w).val = i * s) ∧
+        (∀ (u v : ZMod n),
+            u ≠ v →
+              ∀ (w : ZMod n),
+                P73.dist s w (P73.anchor u v) ≠ P73.dist s w (P73.anchor u v + 1) → P73.dist s w u ≠ P73.dist s w v) ∧
+          ∀ (f : ℕ) (S : Finset (ZMod n)),
+            (∀ F ⊆ S, F.card ≤ f → ∀ (u v : ZMod n), u ≠ v → ∃ w ∈ S \ F, P73.dist s w u ≠ P73.dist s w v) ↔
+              ∀ (j : ZMod n), f + 1 ≤ P73.win t ((P73.relabel (P73.perm ⋯)) S) j
+'P73.Geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Enumeration : Prop :=
+∀ {t s : ℕ} (ht : 2 ≤ t),
+  0 < s →
+    ∀ (f : ℕ),
+      let n := t * s + 1;
+      have m := P73.ceilQ (n * (f + 1)) (t + 1);
+      P73.poly n s f = (P73.transfer ht (f + 1) ^ n).trace ∧
+        (∀ (r : ℕ), 0 < (P73.poly n s f).coeff r ↔ r ≤ n ∧ m ≤ r) ∧
+          (t < f → P73.family n s f = ∅ ∧ P73.poly n s f = 0 ∧ P73.minimum? t n f = none ∧ (P73.best n s f).card = 0) ∧
+            (f ≤ t →
+              IsLeast {r | ∃ S, P73.Good s f S ∧ S.card = r} m ∧
+                (P73.best n s f).card = (P73.poly n s f).coeff m ∧
+                  (t + 1 ∣ n * (f + 1) →
+                    (P73.best n s f).card = (n.gcd (t + 1)).choose ((f + 1) * n.gcd (t + 1) / (t + 1))))
+'P73.Enumeration' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Bounds : Prop :=
+∀ {t s : ℕ} (ht : 2 ≤ t),
+  0 < s →
+    P73.poly (t * s + 1) s t = Polynomial.X ^ (t * s + 1) ∧
+      ∀ (f r : ℕ), P73.coefficient ht (t * 1 + 1) f r = if f + 1 ≤ r then (t * 1 + 1).choose r else 0
+'P73.Bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Solver : Prop :=
+∀ {t s : ℕ} (ht : 2 ≤ t),
+  0 < s →
+    ∀ (bits : List Bool),
+      let n := t * s + 1;
+      have f := P73.readBits 0 bits;
+      have out := P73.run ht s bits;
+      out.1 = List.map (P73.poly n s f).coeff (List.range (n + 1)) ∧
+        (out.2.1 = none ↔ P73.family n s f = ∅) ∧
+          (∀ (m : ℕ), out.2.1 = some m ↔ IsLeast {r | ∃ S, P73.Good s f S ∧ S.card = r} m) ∧
+            out.2.2 = (P73.best n s f).card
+'P73.Solver' depends on axioms: [propext, Classical.choice, Quot.sound]
+def P73.Columns : Prop :=
+∀ {t s : ℕ} (ht : 2 ≤ t),
+  0 < s →
+    ∀ (bits : List Bool),
+      have n := t * s + 1;
+      P73.tableColumns ht s bits ≤
+        bits.length * (t + 2) + (3 * ((n + 1) * (2 ^ t * (2 ^ t * (n + 1)))) + 2 ^ t * (n + 1)) * (n + t + 1) +
+          ((n + 1) * (n + 1) + 1 + (n + 1) + (n + 1))
+'P73.Columns' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem P73.geometry : P73.Geometry :=
+fun {t s} ht hs =>
+  ⟨P73.adjacent_iff ht hs rfl, ⟨P73.uniform_edge ht hs rfl, fun x S => P73.good_iff_windows ht hs rfl S⟩⟩
+'P73.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem P73.boundaries : P73.Bounds :=
+fun {t s} ht hs => ⟨P73.saturated_poly ht hs rfl, P73.single_coeff ht rfl⟩
+'P73.boundaries' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.layer_jump : ∀ {s : ℕ}, 0 < s → ∀ (r : ℕ), P73.ceilQ r s ≠ P73.ceilQ (r + 1) s ↔ ∃ i, r = i * s
+'_private.P73Graph.0.P73.layer_jump' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.ceil_mono : ∀ {s : ℕ}, 0 < s → ∀ {r q : ℕ}, r ≤ q → P73.ceilQ r s ≤ P73.ceilQ q s
+'_private.P73Graph.0.P73.ceil_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.ceil_separate : ∀ {s : ℕ}, 0 < s → ∀ {r q : ℕ}, r + s ≤ q → P73.ceilQ r s < P73.ceilQ q s
+'_private.P73Graph.0.P73.ceil_separate' depends on axioms: [propext, Classical.choice, Quot.sound]
+private def P73.via.{u_1, u_2} : {Q : Type u_1} →
+  {R : Type u_2} → [CommSemiring R] → {h : ℕ} → Matrix Q Q R → Q → Q → (Fin h → Q) → R :=
+fun {Q} {R} [CommSemiring R] {h} A a b x => ∏ i, A (Fin.cons a x i) (Fin.snoc x b i)
+'_private.P73Trace.0.P73.via' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.via_cons : ∀ {Q : Type u_1} {R : Type u_2} [inst : CommSemiring R] {h : ℕ} (A : Matrix Q Q R) (a b c : Q)
+  (x : Fin h → Q), P73.via A a b (Fin.cons c x) = A a c * P73.via A c b x
+'_private.P73Trace.0.P73.via_cons' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.path_power : ∀ {Q : Type u_1} {R : Type u_2} [inst : Fintype Q] [inst_1 : DecidableEq Q] [inst_2 : CommSemiring R]
+  (A : Matrix Q Q R) (a b : Q) (h : ℕ), (A ^ (h + 1)) a b = ∑ x, P73.via A a b x
+'_private.P73Trace.0.P73.path_power' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.snoc_roll : ∀ {Q : Type u_1} {h : ℕ} (a : Q) (x : Fin h → Q) (i : Fin (h + 1)),
+  Fin.snoc x a i = Fin.cons a x (i + 1)
+'_private.P73Trace.0.P73.snoc_roll' depends on axioms: [propext, Quot.sound]
+@P73.anchored_fin : ∀ {Q : Type u_1} {R : Type u_2} [inst : Fintype Q] [inst_1 : DecidableEq Q]
+  [inst_2 : CommSemiring R] (A : Matrix Q Q R) (h : ℕ), (A ^ (h + 1)).trace = ∑ x, ∏ i, A (x i) (x (i + 1))
+'_private.P73Trace.0.P73.anchored_fin' depends on axioms: [propext, Classical.choice, Quot.sound]
+@P73.enum_succ : ∀ {h : ℕ} (i : Fin (h + 1)), (P73.enum (h + 1)) (i + 1) = (P73.enum (h + 1)) i + 1
+'_private.P73Trace.0.P73.enum_succ' depends on axioms: [propext, Quot.sound]
+@P73.mul_inv : ∀ {n t s : ℕ}, n = t * s + 1 → ↑t * -↑s = 1
+'_private.P73Window.0.P73.mul_inv' depends on axioms: [propext, Quot.sound]
+@P73.perm_displ : ∀ {n t s : ℕ} (hn : n = t * s + 1) (j : ZMod n) (h : ℕ),
+  (P73.perm hn) j - (P73.perm hn) (j + ↑h) = ↑(h * s)
+'_private.P73Window.0.P73.perm_displ' depends on axioms: [propext, Quot.sound]
