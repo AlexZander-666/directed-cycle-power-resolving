@@ -1,0 +1,19 @@
+n=13,t=2,s=6: masks=8192, max minimum deletions=3
+ f=0  min=5  count=39  coeff=[0, 0, 0, 0, 0, 39, 273, 663, 819, 598, 273, 78, 13, 1]
+ f=1  min=9  count=13  coeff=[0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 65, 52, 13, 1]
+ f=2  min=13  count=1  coeff=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+ f=3  min=None  count=0  coeff=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+n=10,t=3,s=3: masks=1024, max minimum deletions=4
+ f=0  min=3  count=20  coeff=[0, 0, 0, 20, 110, 202, 200, 120, 45, 10, 1]
+ f=1  min=5  count=2  coeff=[0, 0, 0, 0, 0, 2, 70, 90, 45, 10, 1]
+ f=2  min=8  count=15  coeff=[0, 0, 0, 0, 0, 0, 0, 0, 15, 10, 1]
+ f=3  min=10  count=1  coeff=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]
+ f=4  min=None  count=0  coeff=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+ period two: ['0101010101', '1010101010'] labelled=2, rotation quotient=1
+n=3,t=2,s=1: masks=8, max minimum deletions=3
+ f=0  min=1  count=3  coeff=[0, 3, 3, 1]
+ f=1  min=2  count=3  coeff=[0, 0, 3, 1]
+ f=2  min=3  count=1  coeff=[0, 0, 0, 1]
+ f=3  min=None  count=0  coeff=[0, 0, 0, 0]
+PASS: 3 prescribed graphs, 9224 subsets, full polynomials for 13 thresholds,
+      plus f=2^64 on the same graphs; reference, DP, binary I/O and witnesses agree.

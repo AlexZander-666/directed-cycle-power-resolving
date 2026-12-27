@@ -1,0 +1,12 @@
+name = "p73"
+version = "1.0.0"
+defaultTargets = ["P73"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "0df444a360eaa60ab8c11dca51a86af692955474"
+
+[[lean_lib]]
+name = "P73"
+roots = ["Contract", "P73", "P73Answers", "P73Binary", "P73Controls", "P73Cost", "P73Count", "P73DP", "P73Flat", "P73Graph", "P73Min", "P73Period", "P73Run", "P73Schedule", "P73Store", "P73Table", "P73Trace", "P73Window"]
